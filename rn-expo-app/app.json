@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "HIveNews",
+    "slug": "qis-news-rn",
+    "scheme": "hivenews",
+    "version": "1.0.0",
+    "icon": "./logo.png",
+    "sdkVersion": "54.0.0",
+    "platforms": ["ios", "android", "web"],
+    "plugins": [
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-5364931484944465~4941494852",
+          "iosAppId": "ca-app-pub-5364931484944465~4909705260"
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.qisnews",
+      "googleServicesFile": "./google-services.json",
+      "icon": "./logo.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./logo.png",
+        "backgroundColor": "#FFFFFF"
+      }
+    }
+  }
+}

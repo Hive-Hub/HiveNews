@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Tool Submissions - QisNews Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+      .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .filter-btn {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        padding: 0.58rem 1.2rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--text-muted);
+      }
+
+      .filter-btn.active {
+        background: var(--primary-gradient);
+        color: white;
+        border-color: transparent;
+      }
+
+      .submission-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 1rem;
+      }
+
+      .submission-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-md);
+        padding: 1rem;
+      }
+
+      .submission-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .submission-name {
+        font-size: 1.06rem;
+        font-weight: 800;
+      }
+
+      .submission-meta {
+        margin-top: 0.5rem;
+        font-size: 0.86rem;
+        color: var(--text-muted);
+      }
+
+      .submission-desc {
+        margin-top: 0.75rem;
+        color: var(--text-main);
+        font-size: 0.92rem;
+        line-height: 1.4;
+      }
+
+      .submission-actions {
+        margin-top: 0.95rem;
+        display: flex;
+        gap: 0.55rem;
+        flex-wrap: wrap;
+      }
+
+      .status-pill {
+        font-size: 0.72rem;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .status-approved {
+        background: #dcfce7;
+        color: #166534;
+      }
+
+      .status-rejected {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      .review-note {
+        width: 100%;
+        margin-top: 0.75rem;
+        min-height: 76px;
+        resize: vertical;
+      }
+
+      .mini-btn {
+        border: none;
+        border-radius: 10px;
+        padding: 0.55rem 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .mini-btn.approve {
+        background: #065f46;
+        color: white;
+      }
+
+      .mini-btn.reject {
+        background: #b91c1c;
+        color: white;
+      }
+
+      .mini-btn.delete {
+        background: #334155;
+        color: white;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .count-chip {
+        background: var(--primary-gradient);
+        color: white;
+        border-radius: 999px;
+        padding: 0.35rem 0.8rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+
+      .review-box {
+        margin-top: 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--bg-main);
+        padding: 0.7rem;
+        font-size: 0.85rem;
+      }
+
+      .review-label {
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sidebar">
+      <h2>QisNews Admin</h2>
+      <ul class="nav-links">
+        <li><a href="index.html"><span>🏠</span> Dashboard</a></li>
+        <li><a href="post-news.html"><span>✍️</span> Post News</a></li>
+        <li><a href="post-ads.html"><span>📢</span> Manage Ads</a></li>
+        <li><a href="manage.html"><span>📑</span> CMS Content</a></li>
+        <li><a href="manage-ai-tools.html"><span>🤖</span> AI Tools Hub</a></li>
+        <li><a href="ai-tool-submissions.html" class="active"><span>🧪</span> Tool Submissions</a></li>
+        <li><a href="manage-github-repos.html"><span>💻</span> GitHub Repos</a></li>
+        <li><a href="feedback-viewer.html"><span>📩</span> Feedback Desk</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="theme-switch" id="theme-toggle">
+          <span id="theme-text">🌙 Dark Mode</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="header">
+        <h1>AI Tool Submissions Review</h1>
+        <p>Review student submissions and approve them into the AI Tools Hub.</p>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="filter-row">
+            <button class="filter-btn active" data-filter="pending">Pending</button>
+            <button class="filter-btn" data-filter="approved">Approved</button>
+            <button class="filter-btn" data-filter="rejected">Rejected</button>
+            <button class="filter-btn" data-filter="all">All</button>
+          </div>
+          <span class="count-chip" id="results-count">0 items</span>
+        </div>
+
+        <div id="submission-list" class="submission-grid"></div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = 'http://localhost:5000/admin';
+      const listEl = document.getElementById('submission-list');
+      const countEl = document.getElementById('results-count');
+      const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+      let activeFilter = 'pending';
+      let allSubmissions = [];
+
+      function toStatusClass(status) {
+        if (status === 'approved') return 'status-approved';
+        if (status === 'rejected') return 'status-rejected';
+        return 'status-pending';
+      }
+
+      function formatDate(value) {
+        if (!value) return 'N/A';
+        return new Date(Number(value)).toLocaleString();
+      }
+
+      function renderSubmissions(items) {
+        countEl.textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
+
+        if (!items.length) {
+          listEl.innerHTML = '<div class="empty-state">No submissions in this filter.</div>';
+          return;
+        }
+
+        listEl.innerHTML = items
+          .map((item) => {
+            const status = (item.status || 'pending').toLowerCase();
+            const locked = status !== 'pending';
+            return `
+              <div class="submission-card">
+                <div class="submission-top">
+                  <div class="submission-name">${item.name || 'Untitled Tool'}</div>
+                  <span class="status-pill ${toStatusClass(status)}">${status}</span>
+                </div>
+
+                <div class="submission-meta">
+                  ${item.category || 'General'} • ${formatDate(item.createdAt)}
+                </div>
+                <div class="submission-meta">
+                  by ${item.submittedByName || 'Student'} (${item.submittedByEmail || 'unknown'})
+                </div>
+
+                <div class="submission-desc">${item.description || 'No description provided.'}</div>
+                <div class="submission-meta" style="margin-top:0.45rem;">${item.url || ''}</div>
+
+                ${
+                  item.reviewNote
+                    ? `<div class="review-box"><div class="review-label">Review Note</div>${item.reviewNote}</div>`
+                    : ''
+                }
+
+                ${
+                  !locked
+                    ? `
+                  <textarea id="note-${item.id}" class="review-note" placeholder="Optional review note"></textarea>
+                  <div class="submission-actions">
+                    <button class="mini-btn approve" onclick="reviewSubmission('${item.id}', 'approve')">Approve</button>
+                    <button class="mini-btn reject" onclick="reviewSubmission('${item.id}', 'reject')">Reject</button>
+                    <button class="mini-btn delete" onclick="deleteSubmission('${item.id}')">Delete</button>
+                  </div>
+                `
+                    : `
+                  <div class="submission-actions">
+                    <button class="mini-btn delete" onclick="deleteSubmission('${item.id}')">Delete</button>
+                  </div>
+                `
+                }
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function applyFilterAndRender() {
+        if (activeFilter === 'all') {
+          renderSubmissions(allSubmissions);
+          return;
+        }
+
+        renderSubmissions(
+          allSubmissions.filter((item) => (item.status || 'pending').toLowerCase() === activeFilter)
+        );
+      }
+
+      async function fetchSubmissions() {
+        try {
+          const response = await fetch(`${API_BASE}/ai-tool-submissions`);
+          allSubmissions = await response.json();
+          applyFilterAndRender();
+        } catch (_) {
+          listEl.innerHTML = '<div class="empty-state">Backend offline. Start Flask API first.</div>';
+        }
+      }
+
+      async function reviewSubmission(id, action) {
+        const noteEl = document.getElementById(`note-${id}`);
+        const reviewNote = noteEl ? noteEl.value.trim() : '';
+
+        const response = await fetch(`${API_BASE}/ai-tool-submissions/${id}/review`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action,
+            reviewNote,
+            reviewerName: 'QisNews Admin'
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          alert(result.error || 'Review action failed');
+          return;
+        }
+
+        fetchSubmissions();
+      }
+
+      async function deleteSubmission(id) {
+        if (!confirm('Delete this submission?')) return;
+
+        await fetch(`${API_BASE}/ai-tool-submissions/${id}`, { method: 'DELETE' });
+        fetchSubmissions();
+      }
+
+      filterButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          filterButtons.forEach((b) => b.classList.remove('active'));
+          button.classList.add('active');
+          activeFilter = button.dataset.filter;
+          applyFilterAndRender();
+        });
+      });
+
+      const themeToggle = document.getElementById('theme-toggle');
+      const themeText = document.getElementById('theme-text');
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+        themeText.innerText = theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+      }
+
+      setTheme(localStorage.getItem('theme') || 'light');
+      themeToggle.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+      });
+
+      fetchSubmissions();
+    </script>
+  </body>
+</html>

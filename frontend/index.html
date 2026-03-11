@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QisNews Admin Dashboard</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="sidebar">
+        <h2>QisNews Admin</h2>
+        <ul class="nav-links">
+            <li><a href="index.html" class="active"><span>🏠</span> Dashboard</a></li>
+            <li><a href="post-news.html"><span>✍️</span> Post News</a></li>
+            <li><a href="post-ads.html"><span>📢</span> Manage Ads</a></li>
+            <li><a href="manage.html"><span>📑</span> CMS Content</a></li>
+            <li><a href="manage-ai-tools.html"><span>🤖</span> AI Tools Hub</a></li>
+            <li><a href="ai-tool-submissions.html"><span>🧪</span> Tool Submissions</a></li>
+            <li><a href="manage-github-repos.html"><span>💻</span> GitHub Repos</a></li>
+            <li><a href="feedback-viewer.html"><span>📩</span> Feedback Desk</a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="theme-switch" id="theme-toggle">
+                <span id="theme-text">🌙 Dark Mode</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Dashboard Overview</h1>
+            <p id="current-time" class="header-time"></p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card border-indigo">
+                <p class="label">Total News Items</p>
+                <div class="stat-row">
+                    <h3 class="value" id="total-news">0</h3>
+                    <span class="stat-trend">+24%</span>
+                </div>
+            </div>
+            <div class="stat-card border-purple">
+                <p class="label">Ad Campaigns</p>
+                <div class="stat-row">
+                    <h3 class="value" id="total-ads">0</h3>
+                    <span class="stat-muted">Active Now</span>
+                </div>
+            </div>
+            <div class="stat-card border-green">
+                <p class="label">Top Category</p>
+                <h3 class="value stat-value-lg" id="top-category">Loading...</h3>
+            </div>
+            <div class="stat-card border-rose">
+                <p class="label">Server Status</p>
+                <h3 class="value stat-value-md stat-value-accent" id="server-status">Online</h3>
+            </div>
+            <div class="stat-card border-sky">
+                <p class="label">GitHub Repos</p>
+                <div class="stat-row">
+                    <h3 class="value" id="total-repos">0</h3>
+                    <span class="stat-muted">Curated</span>
+                </div>
+            </div>
+            <div class="stat-card border-purple">
+                <p class="label">Pending Tool Reviews</p>
+                <div class="stat-row">
+                    <h3 class="value" id="pending-submissions">0</h3>
+                    <span class="stat-muted">Student Queue</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card glass">
+            <h3 class="quick-title">Quick Launchpad</h3>
+            <p class="quick-subtitle">Manage your college news ecosystem with precision tools.</p>
+            <div class="quick-actions">
+                <a href="post-news.html" class="btn"><span>➕</span> Create Post</a>
+                <a href="post-ads.html" class="btn btn-soft"><span>🖼️</span> New Ad Banner</a>
+                <a href="manage-ai-tools.html" class="btn btn-outline">🤖 AI Tools</a>
+                <a href="ai-tool-submissions.html" class="btn btn-outline">🧪 Review Submissions</a>
+                <a href="manage-github-repos.html" class="btn btn-outline-sky">💻 GitHub Repos</a>
+                <a href="feedback-viewer.html" class="btn btn-outline">📩 Feedback Desk</a>
+                <a href="manage.html" class="btn btn-outline">Analyze Content</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Management
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeText = document.getElementById('theme-text');
+
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            themeText.innerText = theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+        }
+
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        setTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+        });
+
+        // Stats Management
+        async function fetchStats() {
+            try {
+                const response = await fetch('http://localhost:5000/admin/stats');
+                const data = await response.json();
+                if (data.status === 'success') {
+                    document.getElementById('total-news').innerText = data.total_news;
+                    document.getElementById('total-ads').innerText = data.total_ads;
+                    document.getElementById('top-category').innerText = data.top_category || 'General';
+                    document.getElementById('total-repos').innerText = data.total_repos || 0;
+                    document.getElementById('pending-submissions').innerText = data.pending_tool_submissions || 0;
+
+                    const now = new Date();
+                    document.getElementById('current-time').innerText = now.toLocaleTimeString();
+                }
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchStats();
+            setInterval(fetchStats, 10000);
+        });
+    </script>
+</body>
+
+</html>

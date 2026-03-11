@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post News - QisNews Admin</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .preview-img {
+            max-width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 1rem;
+            margin-top: 1.5rem;
+            display: none;
+            border: 2px solid var(--border);
+            box-shadow: var(--shadow-md);
+        }
+        .form-card {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .media-grid { display: none; }
+    </style>
+</head>
+
+<body>
+    <div class="sidebar">
+        <h2>QisNews Admin</h2>
+        <ul class="nav-links">
+            <li><a href="index.html"><span>🏠</span> Dashboard</a></li>
+            <li><a href="post-news.html" class="active"><span>✍️</span> Post News</a></li>
+            <li><a href="post-ads.html"><span>📢</span> Manage Ads</a></li>
+            <li><a href="manage.html"><span>📑</span> CMS Content</a></li>
+            <li><a href="manage-ai-tools.html"><span>🤖</span> AI Tools Hub</a></li>
+            <li><a href="ai-tool-submissions.html"><span>🧪</span> Tool Submissions</a></li>
+            <li><a href="manage-github-repos.html"><span>💻</span> GitHub Repos</a></li>
+            <li><a href="feedback-viewer.html"><span>📩</span> Feedback Desk</a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="theme-switch" id="theme-toggle">
+                <span id="theme-text">🌙 Dark Mode</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Create News Post</h1>
+            <p class="page-subtitle">Publish campus updates with rich media and clear categorization.</p>
+        </div>
+
+        <div class="card">
+            <form id="news-form">
+                <div class="input-row">
+                    <div class="form-group">
+                        <label for="title">News Title</label>
+                        <input type="text" id="title" required placeholder="Enter breaking news title...">
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category">
+                            <option value="General">General</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Sports">Sports</option>
+                            <option value="Education">Education</option>
+                            <option value="Entertainment">Entertainment</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <div class="form-group">
+                        <label for="author">Author Name</label>
+                        <input type="text" id="author" required placeholder="Admin, Dr. Smith, etc." value="Admin">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="description">Short Description</label>
+                    <textarea id="description" rows="2" placeholder="Brief summary of the news..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="content">Full Content</label>
+                    <textarea id="content" rows="6" required placeholder="Detailed news content..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="image_urls">Image URLs (comma separated)</label>
+                    <input type="text" id="image_urls" placeholder="https://i.ibb.co/1.jpg, https://i.ibb.co/2.jpg">
+                    <div class="form-hint">First URL becomes the cover image. Add up to 6 images for a carousel.</div>
+                    <img id="image-preview" class="preview-img" alt="Cover Image Preview">
+                    <div id="image-grid" class="media-grid"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="youtube_url">YouTube Video URL (optional)</label>
+                    <input type="url" id="youtube_url" placeholder="https://www.youtube.com/watch?v=xxxx">
+                    <div class="form-hint">If provided, the app will show this video instead of images.</div>
+                </div>
+
+                <div class="form-group inline-checkbox">
+                    <input type="checkbox" id="isBreaking" class="checkbox-input">
+                    <label for="isBreaking" class="checkbox-label">Mark as Breaking News</label>
+                </div>
+                <div class="form-group inline-checkbox">
+                    <input type="checkbox" id="isLive" class="checkbox-input">
+                    <label for="isLive" class="checkbox-label">Mark as Live Update</label>
+                </div>
+                <button type="submit" class="btn" id="submit-btn">Publish News</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const urlsInput = document.getElementById('image_urls');
+        const preview = document.getElementById('image-preview');
+        const imageGrid = document.getElementById('image-grid');
+        const submitBtn = document.getElementById('submit-btn');
+
+        // Live Preview Logic
+        urlsInput.addEventListener('input', () => {
+            const raw = urlsInput.value.trim();
+            const allUrls = raw.split(',').map(u => u.trim()).filter(Boolean).slice(0, 6);
+            const firstUrl = allUrls[0];
+            if (firstUrl) {
+                preview.src = firstUrl;
+                preview.style.display = 'block';
+                preview.onerror = () => {
+                    preview.style.display = 'none';
+                };
+                imageGrid.innerHTML = allUrls
+                    .map(url => `<img class="media-thumb" src="${url}" alt="Preview">`)
+                    .join('');
+                imageGrid.style.display = 'grid';
+            } else {
+                preview.style.display = 'none';
+                imageGrid.style.display = 'none';
+                imageGrid.innerHTML = '';
+            }
+        });
+
+        // Theme Management
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeText = document.getElementById('theme-text');
+
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            themeText.innerText = theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+        }
+
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        setTheme(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+        });
+
+        document.getElementById('news-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            submitBtn.innerText = 'Publishing...';
+            submitBtn.disabled = true;
+
+            const imageUrls = urlsInput.value
+                .split(',')
+                .map(u => u.trim())
+                .filter(Boolean);
+
+            const data = {
+                title: document.getElementById('title').value,
+                category: document.getElementById('category').value,
+                author: document.getElementById('author').value,
+                description: document.getElementById('description').value,
+                content: document.getElementById('content').value,
+                image_url: imageUrls[0] || "",
+                images: imageUrls,
+                youtube_url: document.getElementById('youtube_url').value.trim(),
+                isBreaking: document.getElementById('isBreaking').checked,
+                isLive: document.getElementById('isLive').checked
+            };
+
+            try {
+                const response = await fetch('http://localhost:5000/admin/news', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    alert('News published successfully!');
+                    window.location.href = 'manage.html';
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('Network error. Is the backend running?');
+            } finally {
+                submitBtn.innerText = 'Publish News';
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>

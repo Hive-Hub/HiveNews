@@ -1,0 +1,93 @@
+# QisNews: Pro-Grade 8-Layer Flutter Blueprint
+
+This document specifies the professional 8-layer architecture for migrating the QisNews Native Android app to Flutter.
+
+---
+
+## � Part 1: How to Integrate Firebase (Step-by-Step)
+
+Before building the layers, you must connect your Flutter app to Firebase:
+
+1.  **Firebase Console Setup**:
+    - Go to [Firebase Console](https://console.firebase.google.com/).
+    - Select your project.
+    - Click the **Android Icon** to add an app.
+    - **Package Name**: Use the one from your `android/app/build.gradle` (e.g., `com.qisnews`).
+    - Download **google-services.json**.
+
+2.  **Flutter Project Integration**:
+    - Place `google-services.json` in `android/app/`.
+    - In `pubspec.yaml`, add:
+      ```yaml
+      dependencies:
+        firebase_core: ^latest
+        cloud_firestore: ^latest
+        firebase_messaging: ^latest
+      ```
+    - Run `flutter pub get`.
+
+3.  **Initialization**:
+    In your `lib/main.dart`:
+    ```dart
+    void main() async {
+      WidgetsFlutterBinding.ensureInitialized();
+      await Firebase.initializeApp(); // Connects the app to Cloud
+      runApp(QisNewsApp());
+    }
+    ```
+
+---
+
+## 🏗 Part 2: The 8-Layer Professional Architecture
+
+To explain this to your lecturer, the app is divided into 8 distinct layers for maximum reliability.
+
+### Layer 1: Configuration & Infrastructure
+- **Files**: `core/constants.dart`, `core/theme.dart`
+- **Purpose**: Defines colors (Dark Mode), API keys, and app-wide settings.
+- **V1.0 Feature**: Implementation of the **Dark Mode** toggle logic.
+
+### Layer 2: Domain Models (Data Layer)
+- **Files**: `models/news_post.dart`, `models/ad_post.dart`
+- **Purpose**: Plain Dart classes mapping the Firestore fields (`title`, `imageUrl`, etc.).
+- **V1.0 Feature**: Added `author` and `content` fields to the `NewsPost` model.
+
+### Layer 3: Data Providers (Direct API)
+- **Files**: `providers/firestore_api.dart`
+- **Purpose**: The "Low-level" layer that makes the actual `.collection('news_posts').get()` calls.
+- **V1.0 Feature**: Logic to fetch ONLY active ads (`whereEqualTo('active', true)`).
+
+### Layer 4: Repository Layer (Abstraction)
+- **Files**: `repositories/news_repository.dart`
+- **Purpose**: Acts as a middle-man. It takes raw data from Layer 3 and converts it into the Models from Layer 2.
+- **V1.0 Feature**: Data sorting and error handling logic.
+
+### Layer 5: State Management Layer (Logic)
+- **Files**: `logic/news_provider.dart` (using Provider/ChangeNotifier)
+- **Purpose**: Where all the "Thinking" happens. Handles `searchQuery`, `isLoading`, and the `filteredNews` list.
+- **V1.0 Feature**: The **Search Logic** and **Drag-to-Refresh** state updates.
+
+### Layer 6: Presentation Components (Atomic UI)
+- **Files**: `widgets/news_card.dart`, `widgets/shimmer_loader.dart`
+- **Purpose**: Reusable UI pieces.
+- **V1.0 Feature**: Implementation of **Shimmer Effects** for premium loading and **Image URLs** rendering.
+
+### Layer 7: Screen & Navigation Layer
+- **Files**: `pages/feed_page.dart`, `pages/detail_page.dart`
+- **Purpose**: High-level views assembly.
+- **V1.0 Feature**: **Navigation** to the full article view ("New Window").
+
+### Layer 8: External Services (System Integration)
+- **Files**: `services/notification_service.dart`, `services/splash_handler.dart`
+- **Purpose**: Handles background system tasks.
+- **V1.0 Feature**: 
+  - **FCM Push Notifications**: Alerts users when new posts are live.
+  - **Animated Splash**: "Welcome to QisNews By SEKHAR(CSDS)".
+  - **Ad Overlay**: Shows the closable ad banner on app launch.
+
+---
+
+## 👨‍🏫 Key Architectural Concepts for Presentation
+1.  **Separation of Concerns**: Each layer has ONE job. This makes debugging 10x faster.
+2.  **Reactive UI**: The UI "listens" to the State Management layer. When a new post is added to Firestore, the list updates automatically.
+3.  **Cross-Platform Ready**: This architecture allows you to deploy the same code to iOS and Web with minimal changes.

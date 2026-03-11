@@ -1,0 +1,287 @@
+HIveNews App - Working Flow, Pages, and Page Logic
+Last updated: 2026-03-10
+
+==================================================
+1) OVERALL APP FLOW
+==================================================
+
+Entry point:
+- File: rn-expo-app/App.js
+- App wraps providers in this order:
+  1) SafeAreaProvider
+  2) ThemeProvider
+  3) AuthProvider
+  4) NavigationContainer (inside AppNavigation)
+
+Startup services:
+- adService.initialize() and adService.loadInterstitial()
+- notificationService.init() and subscribeToTopic('news_posts')
+
+Navigation root:
+- File: rn-expo-app/src/navigation/AppNavigator.js
+- Native stack routes:
+  - Splash
+  - Login
+  - MainWrapper (bottom tabs)
+  - DetailLoader
+  - Article
+  - Feedback
+  - Profile
+  - AiToolSubmission
+
+Bottom tabs:
+- File: rn-expo-app/src/navigation/MainWrapper.js
+- Tabs:
+  - Home
+  - News
+  - AI Tools
+  - Repos
+
+Auth gate behavior:
+- Splash waits for auth initialization, then routes:
+  - Authenticated -> MainWrapper
+  - Not authenticated -> Login
+
+
+==================================================
+2) DATA SOURCES AND STATE
+==================================================
+
+Primary data source:
+- Firebase Firestore
+
+Main collections used in RN app:
+- news_posts
+- ads_posts
+- ai_tools
+- ai_tool_submissions
+- github_repos
+- feedback
+- Per-post subcollections:
+  - news_posts/{postId}/likes
+  - news_posts/{postId}/comments
+
+Auth source:
+- Firebase auth initialization is attempted with inMemoryPersistence.
+- If auth init is unavailable in current build/runtime, app can still use guest/local fallback flow.
+
+Hooks used by screens:
+- useNewsFeed -> live news + ads + filter + refresh
+- useAiTools -> live AI tools stream
+- useGithubRepos -> repo list, search, category, refresh
+- useFeedback -> submit ticket + user ticket stream
+- usePostSocial -> likes/comments on article
+
+
+==================================================
+3) PAGE-BY-PAGE LOGIC (RN MOBILE APP)
+==================================================
+
+A) SplashScreen
+- File: rn-expo-app/src/screens/SplashScreen.js
+- Logic:
+  - Waits for auth init via waitForAuthInit()
+  - Adds short delay for splash UX
+  - Navigates to MainWrapper or Login based on isAuthenticated
+
+B) LoginScreen
+- File: rn-expo-app/src/screens/LoginScreen.js
+- Logic:
+  - Shows Google login and Guest login buttons
+  - On successful login, automatically navigates to MainWrapper
+  - Shows auth error text if login fails
+
+C) HomeScreen
+- File: rn-expo-app/src/screens/HomeScreen.js
+- Logic:
+  - Uses useNewsFeed({ query, category })
+  - Features:
+    - search input
+    - category tabs
+    - pull-to-refresh
+    - shimmer loading state
+    - empty/error state
+  - Each news card opens Article screen
+  - Shows AppDrawer modal menu
+  - Shows AdOverlay when ads are available
+  - Includes AdMob banner
+
+D) NewsFeedScreen (Reels style)
+- File: rn-expo-app/src/screens/NewsFeedScreen.js
+- Logic:
+  - Dedicated vertical swipe feed (not Home clone)
+  - Uses FlatList with pagingEnabled + snapToInterval
+  - Uses useNewsFeed({ query: '', category })
+  - Category filter at top
+  - Tracks visible item index and shows current position pill
+  - Tap reel card to open Article screen
+  - Includes AppDrawer access and quick profile shortcut
+
+E) ArticleScreen
+- File: rn-expo-app/src/screens/ArticleScreen.js
+- Logic:
+  - Displays full article content/details
+  - Initializes interstitial ad and attempts show after short delay
+  - Social interactions via usePostSocial(postId):
+    - toggle like
+    - add comment
+    - list comments live
+  - Shows tags if available
+  - Includes AdMob banner
+  - Back button to return to feed
+
+F) DetailLoaderScreen
+- File: rn-expo-app/src/screens/DetailLoaderScreen.js
+- Logic:
+  - Used for push-deeplink style navigation by postId
+  - Fetches single post with newsRepository.getNewsById(postId)
+  - On success -> replace to Article
+  - On failure -> friendly error UI + button back to MainWrapper
+
+G) AiToolsScreen
+- File: rn-expo-app/src/screens/AiToolsScreen.js
+- Logic:
+  - Uses useAiTools() live stream
+  - Search + category filtering on tool name/description/category
+  - Card tap opens external tool URL
+  - CTA button navigates to AiToolSubmission screen
+
+H) AiToolSubmissionScreen
+- File: rn-expo-app/src/screens/AiToolSubmissionScreen.js
+- Logic:
+  - Requires authenticated non-guest user to submit
+  - Form fields:
+    - name, description, url, iconUrl, category
+  - Submits to ai_tool_submissions via aiToolsRepository
+  - Shows user submission history with status badges:
+    - pending
+    - approved
+    - rejected
+  - Shows admin review note if present
+
+I) GithubReposScreen
+- File: rn-expo-app/src/screens/GithubReposScreen.js
+- Logic:
+  - Uses useGithubRepos()
+  - Supports:
+    - live stream
+    - pull-to-refresh
+    - category filter
+    - text search
+  - Tap repo card opens external GitHub URL
+
+J) FeedbackScreen
+- File: rn-expo-app/src/screens/FeedbackScreen.js
+- Logic:
+  - If not authenticated: shows login-required empty state
+  - If authenticated:
+    - submit support ticket (subject + message)
+    - store to feedback collection
+    - display user's ticket history sorted latest first
+  - Ticket cards show ID preview, status, and timestamp
+
+K) ProfileScreen
+- File: rn-expo-app/src/screens/ProfileScreen.js
+- Logic:
+  - Shows user avatar/name/email
+  - Shows authenticated vs guest status badge
+  - Sign Out button shown when authenticated
+
+
+==================================================
+4) MENU / DRAWER LOGIC
+==================================================
+
+App drawer:
+- File: rn-expo-app/src/components/AppDrawer.js
+- Modal menu with sections:
+  - Profile card
+  - Quick Access (Home, News, AI Tools, Repos)
+  - Preferences (dark mode toggle, notifications toggle)
+  - Account actions (Update Profile, Support Center, Check Updates, Login/Logout)
+
+Behavior:
+- Login/Logout button routes correctly and clears auth state on logout
+- Notification toggle asks local permission when enabling
+- Dark mode toggle managed by ThemeContext
+
+
+==================================================
+5) SERVICES
+==================================================
+
+A) notificationService
+- File: rn-expo-app/src/services/notificationService.js
+- Behavior:
+  - Tries to use @react-native-firebase/messaging if module exists
+  - Registers token, listeners, topic subscriptions
+  - Handles foreground and notification-open events
+  - Queues post navigation when navigator not ready
+
+B) adService
+- File: rn-expo-app/src/services/adService.js
+- Behavior:
+  - Interstitial ad preload/show with throttling
+  - Last interstitial timestamp saved in AsyncStorage
+  - Used on startup and in Article/overlay contexts
+
+
+==================================================
+6) REPOSITORY LOGIC SUMMARY
+==================================================
+
+newsRepository:
+- live news stream (order by timestamp desc)
+- latest news fetch
+- single post fetch by ID
+- active ads fetch
+
+socialRepository:
+- like/unlike post using likes subcollection
+- add comments to comments subcollection
+- live listeners for like status and comments
+
+aiToolsRepository:
+- live AI tools stream
+- add AI tool
+- submit AI tool submission
+- stream current user's submissions
+
+githubReposRepository:
+- live stream + latest fetch for repos
+
+feedbackRepository:
+- submit feedback ticket
+- stream feedback tickets by userId
+
+
+==================================================
+7) CURRENT AUTH BEHAVIOR NOTE
+==================================================
+
+Google sign-in path uses native module integration and tries Firebase credential sign-in.
+If Firebase auth credential exchange fails in some environments, a local Google session fallback may still be used to keep user flow working.
+Guest login is always available as backup.
+
+
+==================================================
+8) QUICK PAGE MAP
+==================================================
+
+Stack screens:
+- Splash
+- Login
+- MainWrapper
+- DetailLoader
+- Article
+- Feedback
+- Profile
+- AiToolSubmission
+
+MainWrapper tabs:
+- Home
+- News (reels swipe feed)
+- AI Tools
+- Repos
+
+End of document.

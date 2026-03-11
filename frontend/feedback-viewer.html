@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Feedback Desk - QisNews Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+      .ticket-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 1.5rem; }
+      .ticket-card { 
+        background: var(--bg-card); 
+        padding: 2rem; 
+        border-radius: var(--radius); 
+        box-shadow: var(--shadow-md); 
+        border: 1px solid var(--border);
+        border-left: 6px solid var(--primary);
+      }
+      .ticket-card.processed { border-left-color: var(--accent); opacity: 0.8; }
+      .ticket-header { display: flex; justify-content: space-between; margin-bottom: 1rem; }
+      .user-email { font-weight: 700; color: var(--primary); }
+      .ticket-time { font-size: 0.75rem; color: var(--text-muted); }
+      .ticket-subject { font-size: 1.25rem; font-weight: 800; margin-bottom: 0.75rem; font-family: 'Outfit', sans-serif; }
+      .ticket-message { background: var(--bg-main); padding: 1rem; border-radius: 0.75rem; margin-bottom: 1.5rem; font-style: italic; }
+      .ticket-actions { display: flex; gap: 0.75rem; }
+      .badge-status { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
+      .badge-open { background: #fef3c7; color: #92400e; }
+      .badge-done { background: #dcfce7; color: #166534; }
+      .badge-token { background: #dbeafe; color: #1d4ed8; }
+      .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; gap: 1rem; flex-wrap: wrap; }
+      .filter-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+      .filter-btn {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        padding: 0.58rem 1.2rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--text-muted);
+      }
+      .filter-btn.active {
+        background: var(--primary-gradient);
+        color: white;
+        border-color: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sidebar">
+        <h2>QisNews Admin</h2>
+        <ul class="nav-links">
+            <li><a href="index.html"><span>🏠</span> Dashboard</a></li>
+            <li><a href="post-news.html"><span>✍️</span> Post News</a></li>
+            <li><a href="post-ads.html"><span>📢</span> Manage Ads</a></li>
+            <li><a href="manage.html"><span>📑</span> CMS Content</a></li>
+            <li><a href="manage-ai-tools.html"><span>🤖</span> AI Tools Hub</a></li>
+            <li><a href="ai-tool-submissions.html"><span>🧪</span> Tool Submissions</a></li>
+            <li><a href="manage-github-repos.html"><span>💻</span> GitHub Repos</a></li>
+            <li><a href="feedback-viewer.html" class="active"><span>📩</span> Feedback Desk</a></li>
+        </ul>
+        <div style="position: absolute; bottom: 3rem; width: calc(100% - 3rem);">
+            <div class="theme-switch" id="theme-toggle">
+                <span id="theme-text">🌙 Dark Mode</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+      <div class="header">
+        <h1>Feedback Desk</h1>
+        <p>Manage student tickets and issue support tokens.</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-row">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="pending">Pending</button>
+          <button class="filter-btn" data-filter="processed">Processed</button>
+          <button class="filter-btn" data-filter="token_issued">Token Issued</button>
+        </div>
+      </div>
+
+      <div id="feedback-list" class="ticket-grid">
+        <!-- Tickets -->
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:5000/admin";
+      let allTickets = [];
+      let activeFilter = 'all';
+
+      function normalizeStatus(status) {
+        const raw = String(status || 'pending').toLowerCase();
+        if (raw === 'processed' || raw === 'token_issued') return raw;
+        return 'pending';
+      }
+
+      function statusBadgeClass(status) {
+        if (status === 'processed') return 'badge-done';
+        if (status === 'token_issued') return 'badge-token';
+        return 'badge-open';
+      }
+
+      function statusLabel(status) {
+        if (status === 'token_issued') return 'token issued';
+        return status;
+      }
+
+      async function fetchFeedback() {
+        try {
+            const res = await fetch(`${API_BASE}/feedback`);
+            allTickets = await res.json();
+            renderFilteredTickets();
+        } catch (e) {
+            document.getElementById('feedback-list').innerHTML = '<p>Backend offline.</p>';
+        }
+      }
+
+      function renderFilteredTickets() {
+        const filtered = activeFilter === 'all'
+          ? allTickets
+          : allTickets.filter(t => normalizeStatus(t.status) === activeFilter);
+        renderTickets(filtered);
+      }
+
+      function renderTickets(feedback) {
+        const list = document.getElementById("feedback-list");
+        list.innerHTML = "";
+        feedback.forEach((ticket) => {
+          const normalizedStatus = normalizeStatus(ticket.status);
+          const isProcessed = normalizedStatus === 'processed' || normalizedStatus === 'token_issued';
+          const date = new Date(ticket.timestamp).toLocaleString();
+          list.innerHTML += `
+            <div class="ticket-card ${isProcessed ? 'processed' : ''}">
+              <div class="ticket-header">
+                <div>
+                   <span class="user-email">${ticket.userEmail}</span>
+                   <br>
+                   <span class="badge-status ${statusBadgeClass(normalizedStatus)}">${statusLabel(normalizedStatus)}</span>
+                </div>
+                <span class="ticket-time">${date}</span>
+              </div>
+              <div class="ticket-subject">${ticket.subject}</div>
+              <div class="ticket-message">"${ticket.message}"</div>
+              <div class="ticket-actions">
+                ${!isProcessed ? `<button class="btn" style="padding:0.5rem 1rem; font-size:0.8rem;" onclick="processTicket('${ticket.id}')">✅ Mark Processed</button>` : ''}
+                <button class="btn" style="padding:0.5rem 1rem; font-size:0.8rem; background:orange;" ${normalizedStatus === 'token_issued' ? 'disabled' : ''} onclick="createToken('${ticket.id}', '${ticket.userEmail}')">🎫 ${normalizedStatus === 'token_issued' ? 'Token Issued' : 'Issue Token'}</button>
+                <button class="btn" style="padding:0.5rem 1rem; font-size:0.8rem; background:red;" onclick="deleteTicket('${ticket.id}')">🗑️ Delete</button>
+              </div>
+            </div>`;
+        });
+
+        if (!feedback.length) {
+          list.innerHTML = '<p>No tickets for selected filter.</p>';
+        }
+      }
+
+      async function processTicket(id) { await fetch(`${API_BASE}/feedback/${id}/process`, { method: "PATCH" }); fetchFeedback(); }
+      async function createToken(id, userEmail) {
+        const res = await fetch(`${API_BASE}/tokens`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, userEmail }) });
+        const result = await res.json();
+        if (!res.ok) {
+          alert(result.error || 'Token issuing failed');
+          return;
+        }
+        alert(`Token Issued: ${result.token}`);
+        fetchFeedback();
+      }
+      async function deleteTicket(id) { if (confirm("Delete?")) { await fetch(`${API_BASE}/feedback/${id}`, { method: "DELETE" }); fetchFeedback(); } }
+
+      document.querySelectorAll('.filter-btn').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+          button.classList.add('active');
+          activeFilter = button.dataset.filter;
+          renderFilteredTickets();
+        });
+      });
+
+      // Theme Management
+      const themeToggle = document.getElementById("theme-toggle");
+      const themeText = document.getElementById("theme-text");
+      function setTheme(theme) { document.documentElement.setAttribute("data-theme", theme); localStorage.setItem("theme", theme); themeText.innerText = theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode"; }
+      const savedTheme = localStorage.getItem("theme") || "light";
+      setTheme(savedTheme);
+      themeToggle.addEventListener("click", () => { const currentTheme = document.documentElement.getAttribute("data-theme"); setTheme(currentTheme === "dark" ? "light" : "dark"); });
+
+      fetchFeedback();
+    </script>
+  </body>
+</html>

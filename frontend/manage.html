@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manage Content - QisNews Admin</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+      .list-item:last-child {
+        border-bottom: none;
+      }
+
+      .delete-btn {
+        background: var(--danger);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 0.25rem;
+        cursor: pointer;
+        border: none;
+        font-size: 0.875rem;
+        transition: opacity 0.2s;
+      }
+
+      .delete-btn:hover {
+        opacity: 0.9;
+      }
+
+      .section-header {
+        margin: 2.5rem 0 1.25rem 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .filter-btn {
+          background: var(--bg-card);
+          border: 1px solid var(--border);
+          padding: 0.625rem 1.5rem;
+          border-radius: 3rem;
+          cursor: pointer;
+          font-weight: 600;
+          color: var(--text-muted);
+          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+          white-space: nowrap;
+          font-family: 'Outfit', sans-serif;
+      }
+
+      .filter-btn.active {
+          background: var(--primary-gradient);
+          color: white;
+          border-color: transparent;
+          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+      }
+
+      .filter-btn:hover:not(.active) {
+          background: #f1f5f9;
+          transform: translateY(-1px);
+      }
+
+      .priority-item {
+          border-left: 5px solid var(--primary) !important;
+      }
+
+        .breaking-tag {
+          background: #ffe4e6;
+          color: #e11d48;
+          padding: 4px 8px;
+          border-radius: 999px;
+          font-size: 10px;
+          font-weight: 800;
+          margin-right: 8px;
+          letter-spacing: 0.05em;
+        }
+
+        .live-tag {
+          background: #fee2e2;
+          color: #b91c1c;
+          padding: 4px 8px;
+          border-radius: 999px;
+          font-size: 10px;
+          font-weight: 800;
+          margin-right: 8px;
+          letter-spacing: 0.05em;
+        }
+    </style>
+    <style>
+      /* Toggle Switch Styles */
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 20px;
+        margin-right: 10px;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #cbd5e1;
+        transition: 0.4s;
+        border-radius: 20px;
+      }
+
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 14px;
+        width: 14px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: 0.4s;
+        border-radius: 50%;
+      }
+
+      input:checked + .slider {
+        background-color: var(--primary);
+      }
+
+      input:checked + .slider:before {
+        transform: translateX(20px);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="sidebar">
+        <h2>QisNews Admin</h2>
+        <ul class="nav-links">
+            <li><a href="index.html"><span>🏠</span> Dashboard</a></li>
+            <li><a href="post-news.html"><span>✍️</span> Post News</a></li>
+            <li><a href="post-ads.html"><span>📢</span> Manage Ads</a></li>
+            <li><a href="manage.html" class="active"><span>📑</span> CMS Content</a></li>
+            <li><a href="manage-ai-tools.html"><span>🤖</span> AI Tools Hub</a></li>
+          <li><a href="ai-tool-submissions.html"><span>🧪</span> Tool Submissions</a></li>
+            <li><a href="manage-github-repos.html"><span>💻</span>  GitHub Repos</a></li>
+          <li><a href="feedback-viewer.html"><span>📩</span> Feedback Desk</a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="theme-switch" id="theme-toggle">
+                <span id="theme-text">🌙 Dark Mode</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+      <div class="header">
+        <h1>Content Management</h1>
+      </div>
+
+        <div class="card card-tight mb-lg">
+          <div id="filter-bar" class="filter-bar">
+              <button class="filter-btn active" onclick="setFilter('all')">All (Standard)</button>
+              <button class="filter-btn" onclick="setFilter('breaking')">Breaking News</button>
+              <button class="filter-btn" onclick="setFilter('active-ads')">Active Ads</button>
+              <button class="filter-btn" onclick="setFilter('news')">All News</button>
+              <button class="filter-btn" onclick="setFilter('ads')">All Ads</button>
+          </div>
+      </div>
+
+      <div id="content-container">
+          <!-- Dynamic sections will be injected here -->
+           <div class="section-header">
+              <h2>Live News Articles</h2>
+          </div>
+            <div id="news-list" class="card card-compact">
+              <p class="center-muted">Loading news...</p>
+          </div>
+
+          <div class="section-header">
+              <h2>Active Advertisements</h2>
+          </div>
+            <div id="ads-list" class="card card-compact">
+              <p class="center-muted">Loading ads...</p>
+          </div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = 'http://localhost:5000/admin';
+      let allNews = [];
+      let allAds = [];
+      let currentFilter = 'all';
+
+      async function fetchData() {
+          try {
+              const [newsRes, adsRes] = await Promise.all([
+                  fetch(`${API_BASE}/news`),
+                  fetch(`${API_BASE}/ads`)
+              ]);
+              allNews = await newsRes.json();
+              allAds = await adsRes.json();
+              renderContent();
+          } catch (error) {
+              console.error('Error fetching data:', error);
+          }
+      }
+
+      function setFilter(filter) {
+          currentFilter = filter;
+          const buttons = document.querySelectorAll('.filter-btn');
+          buttons.forEach(btn => btn.classList.remove('active'));
+
+          const mapping = {
+              'all': 'All',
+              'breaking': 'Breaking',
+              'active-ads': 'Active Ads',
+              'news': 'All News',
+              'ads': 'All Ads'
+          };
+
+          buttons.forEach(btn => {
+              if (btn.innerText.includes(mapping[filter])) btn.classList.add('active');
+          });
+
+          renderContent();
+      }
+
+      function renderContent() {
+          const container = document.getElementById('content-container');
+          container.innerHTML = '';
+
+          if (currentFilter === 'all') {
+              renderAllView(container);
+          } else if (currentFilter === 'breaking') {
+              renderListView(container, 'Breaking News Only', allNews.filter(n => n.isBreaking), 'news');
+          } else if (currentFilter === 'active-ads') {
+              renderListView(container, 'Currently Active Ads', allAds.filter(a => a.active), 'ads');
+          } else if (currentFilter === 'news') {
+              renderListView(container, 'Everything: News Articles', allNews, 'news');
+          } else if (currentFilter === 'ads') {
+              renderListView(container, 'Everything: Ad Campaigns', allAds, 'ads');
+          }
+      }
+
+      function renderAllView(container) {
+          const breaking = allNews.filter(n => n.isBreaking);
+          const activeAds = allAds.filter(a => a.active);
+
+          container.innerHTML = `
+              <div class="section-header">
+                  <h2>🔥 Priority: Breaking News (${breaking.length})</h2>
+              </div>
+              <div class="card" style="padding: 1rem; margin-bottom: 2rem;">
+                  ${breaking.length ? breaking.map(n => renderNewsItem(n, true)).join('') : '<p style="text-align:center; color:var(--text-muted);">No breaking news at the moment.</p>'}
+              </div>
+
+              <div class="section-header">
+                  <h2>📢 Live Ad Campaigns (${activeAds.length})</h2>
+              </div>
+              <div class="card" style="padding: 1rem;">
+                  ${activeAds.length ? activeAds.map(a => renderAdItem(a)).join('') : '<p style="text-align:center; color:var(--text-muted);">No active ads running.</p>'}
+              </div>
+          `;
+      }
+
+      function renderListView(container, title, items, type) {
+          container.innerHTML = `
+              <div class="section-header">
+                  <h2>${title} (${items.length})</h2>
+              </div>
+              <div class="card" style="padding: 1rem;">
+                  ${items.length ? items.map(item => type === 'news' ? renderNewsItem(item) : renderAdItem(item)).join('') : '<p style="text-align:center; color:var(--text-muted);">No items found for this filter.</p>'}
+              </div>
+          `;
+      }
+
+      function renderNewsItem(item, isPriority = false) {
+          const cover = item.image_url || (item.images && item.images[0]) || '';
+          const youtubeBadge = item.youtube_url ? '<span class="chip">YouTube</span>' : '';
+          const media = cover
+            ? `<img class="item-media" src="${cover}" alt="${item.title}" />`
+            : `<div class="item-media" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;">📰</div>`;
+
+          return `
+              <div class="list-item ${isPriority ? 'priority-item' : ''}" id="news-${item.id}">
+              ${media}
+              <div class="item-info">
+                <div class="item-title">
+                  ${item.isLive ? '<span class="live-tag">LIVE</span>' : ''}
+                  ${item.isBreaking ? '<span class="breaking-tag">BREAKING</span>' : ''}
+                  ${item.title}
+                </div>
+                <div class="item-meta">
+                  <span class="badge">${item.category}</span>
+                  ${youtubeBadge}
+                  <span class="chip">${new Date(item.timestamp).toLocaleString()}</span>
+                </div>
+              </div>
+              <div class="item-actions">
+                <button class="icon-btn" onclick="navigator.clipboard.writeText('${item.id}')">Copy ID</button>
+                <button class="delete-btn" onclick="deleteItem('news', '${item.id}')">Delete</button>
+              </div>
+              </div>
+          `;
+      }
+
+      function renderAdItem(item) {
+          const cover = item.image_url || '';
+          const media = cover
+            ? `<img class="item-media" src="${cover}" alt="${item.title}" />`
+            : `<div class="item-media" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;">📢</div>`;
+          return `
+              <div class="list-item" id="ads-${item.id}">
+              ${media}
+              <div class="item-info">
+                <div class="item-title">${item.title}</div>
+                <div class="item-meta">
+                  <span class="chip">Priority ${item.priority}</span>
+                  <span class="${item.active ? 'status-chip' : 'status-chip danger'}">${item.active ? 'Active' : 'Inactive'}</span>
+                </div>
+              </div>
+              <div class="item-actions">
+                <label class="switch">
+                  <input type="checkbox" ${item.active ? 'checked' : ''} onchange="toggleAdActive('${item.id}')">
+                  <span class="slider"></span>
+                </label>
+                <button class="delete-btn" onclick="deleteItem('ads', '${item.id}')">Delete</button>
+              </div>
+              </div>
+          `;
+      }
+
+      async function toggleAdActive(id) {
+        try {
+          const response = await fetch(`${API_BASE}/ads/${id}/toggle`, {
+            method: "PATCH",
+          });
+          const result = await response.json();
+          if (result.status === "success") {
+            // Refresh data to update labels
+            fetchData();
+          } else {
+            alert("Error toggling ad status: " + result.error);
+          }
+        } catch (error) {
+          alert("Toggle failed. Backend might be offline.");
+        }
+      }
+
+      async function deleteItem(type, id) {
+        if (
+          !confirm(
+            `Are you sure you want to delete this ${type === "news" ? "article" : "ad"}?`,
+          )
+        )
+          return;
+
+        try {
+          const response = await fetch(`${API_BASE}/${type}/${id}`, {
+            method: "DELETE",
+          });
+          const result = await response.json();
+          if (result.status === "success") {
+            const row = document.getElementById(`${type}-${id}`);
+            row.style.opacity = "0";
+            setTimeout(() => row.remove(), 300);
+          }
+        } catch (error) {
+          alert("Deletion failed. Backend might be offline.");
+        }
+      }
+
+      // Theme Management
+      const themeToggle = document.getElementById("theme-toggle");
+      const themeText = document.getElementById("theme-text");
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("theme", theme);
+        themeText.innerText =
+          theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+      }
+
+      const savedTheme = localStorage.getItem("theme") || "light";
+      setTheme(savedTheme);
+
+      themeToggle.addEventListener("click", () => {
+        const currentTheme =
+          document.documentElement.getAttribute("data-theme");
+        setTheme(currentTheme === "dark" ? "light" : "dark");
+      });
+
+      document.addEventListener("DOMContentLoaded", fetchData);
+    </script>
+  </body>
+</html>
